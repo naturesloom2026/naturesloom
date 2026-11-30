@@ -8,9 +8,9 @@
   /* ================= CONFIG: edit these ================= */
   const CONFIG = {
     storeName: 'Natures Loom',
-    'https://docs.google.com/spreadsheets/d/e/2PACX-1vSLSlsXPfA_0yaGUVzusbikI7EDs7qPC3na2pa6PMbtrQUoTTY-ZiA2tAaJkd4CvI1pVYJdQa81f2vP/pubhtml',
+    'https://docs.google.com/spreadsheets/d/e/2PACX-1vSLSlsXPfA_0yaGUVzusbikI7EDs7qPC3na2pa6PMbtrQUoTTY-ZiA2tAaJkd4CvI1pVYJdQa81f2vP/pub?output=csv',
     whatsapp: '918088498045',   // country code + number, or a full wa.me link
-    instagram: '',              // username or link; leave empty to hide the icon
+    instagram: '@naturesloom2026',              // username or link; leave empty to hide the icon
     imageDir: './images/',
   };
   /* ====================================================== */
