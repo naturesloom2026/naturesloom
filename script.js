@@ -9,7 +9,7 @@
   const CONFIG = {
     storeName: 'Natures Loom',
     // Google Sheets > File > Share > Publish to web > CSV > Publish, then paste the link here
-    csvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSLSlsXPfA_0yaGUVzusbikI7EDs7qPC3na2pa6PMbtrQUoTTY-ZiA2tAaJkd4CvI1pVYJdQa81f2vP/pub?gid=0&single=true&output=csv",
+    csvUrl: 'PASTE_YOUR_GOOGLE_SHEET_CSV_URL_HERE',
     whatsapp: '918088498045',   // country code + number, or a full wa.me link
     instagram: '',              // username or link; leave empty to hide the icon
     imageDir: './images/',
@@ -71,6 +71,8 @@
   }
 
   const splitList = (v) => String(v ?? '').split(/[\n,;|]+/).map((s) => s.trim()).filter(Boolean);
+  // Same separators, but keeps blank entries so each value stays lined up with its picture
+  const splitKeep = (v) => String(v ?? '').split(/[\n,;|]/).map((s) => s.trim());
 
   function statusClass(s) {
     const x = String(s || '').toLowerCase();
@@ -137,7 +139,7 @@
   }
 
   /* ---------- Data ---------- */
-  const KNOWN = new Set(['name', 'title', 'price', 'category', 'sizes', 'description', 'status', 'stockstatus', 'code', 'imagefile', 'moreimages']);
+  const KNOWN = new Set(['name', 'title', 'price', 'category', 'sizes', 'description', 'status', 'stockstatus', 'code', 'imagefile', 'moreimages', 'imagestatus', 'picturestatus']);
   // Never show columns that look like private business data, even if they end up in the published sheet
   const PRIVATE = /supplier|vendor|phone|mobile|contact|purchase|cost|buying|margin|profit/i;
 
@@ -154,7 +156,21 @@
     if (!name) return null;
 
     const status = row.status || row.stockstatus || '';
-    const images = [...new Set([row.imagefile, ...splitList(row.moreimages)].filter(Boolean).map(resolveImage))];
+
+    // Pictures: cover (ImageFile) first, then MoreImages. ImageStatus lists one status per picture
+    // in that same order; blanks are allowed (e.g. "Available, , Sold" leaves the 2nd picture without a badge).
+    const files = [row.imagefile, ...splitList(row.moreimages)];
+    const picStatus = splitKeep(row.imagestatus || row.picturestatus);
+    const seen = new Set();
+    const pics = [];
+    files.forEach((f, i) => {
+      const src = resolveImage(f);
+      if (!src || seen.has(src)) return;
+      seen.add(src);
+      pics.push({ src, status: picStatus[i] || '' });
+    });
+    const images = pics.map((p) => p.src);
+
     const specs = Object.keys(row)
       .filter((k) => !KNOWN.has(k) && row[k] && !PRIVATE.test(labels[k]))
       .map((k) => ({ label: labels[k], value: row[k] }));
@@ -169,6 +185,7 @@
       sold: statusClass(status) === 'sold',
       code: row.code || '',
       images,
+      pics,
       specs,
     };
   }
@@ -380,24 +397,36 @@
     // Pictures
     const grid = v.querySelector('#shots');
     const failed = new Set();
-    if (!it.images.length) grid.append(h('div', { class: 'ph', text: 'Photo coming soon' }));
-    it.images.forEach((src) => {
-      const img = h('img', { src, alt: it.name, decoding: 'async', loading: 'lazy' });
-      const btn = h('button', { type: 'button', class: 'shot', 'aria-label': 'View larger picture of ' + it.name }, img);
+    if (!it.pics.length) grid.append(h('div', { class: 'ph', text: 'Photo coming soon' }));
+    it.pics.forEach((pic) => {
+      const cls = statusClass(pic.status);
+      const img = h('img', { src: pic.src, alt: it.name + (pic.status ? ', ' + pic.status : ''), decoding: 'async', loading: 'lazy' });
+      const btn = h('button', {
+        type: 'button',
+        class: 'shot' + (cls === 'sold' ? ' sold-out' : ''),
+        'aria-label': 'View larger picture of ' + it.name + (pic.status ? ' (' + pic.status + ')' : ''),
+      }, img, pic.status ? h('span', { class: 'badge ' + cls, text: pic.status }) : null);
       img.addEventListener('error', () => {
-        failed.add(src);
+        failed.add(pic.src);
         btn.replaceWith(h('div', { class: 'ph', text: 'Photo coming soon' }));
       }, { once: true });
       btn.addEventListener('click', () => {
-        const ok = it.images.filter((s) => !failed.has(s));
-        openLb(ok, ok.indexOf(src), btn);
+        const ok = it.pics.filter((p) => !failed.has(p.src));
+        openLb(ok, ok.indexOf(pic), btn);
       });
       grid.append(btn);
     });
   }
 
   /* ---------- Lightbox ---------- */
-  function showLb() { $('#lb img').src = lbList[lbIdx]; }
+  function showLb() {
+    const p = lbList[lbIdx];
+    $('#lb img').src = p.src;
+    const b = $('#lb-badge');
+    b.hidden = !p.status;
+    b.textContent = p.status || '';
+    b.className = 'badge ' + statusClass(p.status);
+  }
   function openLb(list, idx, from) {
     if (!list.length) return;
     lbList = list; lbIdx = Math.max(0, idx); lbReturn = from || null;
