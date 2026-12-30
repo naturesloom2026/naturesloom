@@ -183,6 +183,14 @@ footer a { color: var(--mute); }
   font-size: .8rem;
 }
 
+.ph.tile {
+  position: relative;
+  border: 1.5px dashed var(--line);
+  border-radius: 8px;
+  text-align: center;
+  padding: 12px;
+}
+
 .meta { padding: 9px 11px 11px; }
 .t { font-weight: 600; font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .code { color: var(--mute); font-size: .8rem; letter-spacing: .02em; }

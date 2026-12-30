@@ -244,6 +244,13 @@
     $('#view').setAttribute('aria-busy', 'true');
   }
 
+  // Placeholder for a picture that is listed in the sheet but not uploaded yet (keeps its place and status badge)
+  function phTile(label, status) {
+    return h('div', { class: 'ph tile' },
+      h('span', { text: label }),
+      status ? h('span', { class: 'badge ' + statusClass(status), text: status }) : null);
+  }
+
   function pic(src, alt, lazy) {
     if (!src) return h('div', { class: 'ph', text: 'Photo coming soon' });
     const img = h('img', { src, alt, decoding: 'async', loading: lazy ? 'lazy' : null });
@@ -396,8 +403,8 @@
     // Pictures
     const grid = v.querySelector('#shots');
     const failed = new Set();
-    if (!it.pics.length) grid.append(h('div', { class: 'ph', text: 'Photo coming soon' }));
-    it.pics.forEach((pic) => {
+    if (!it.pics.length) grid.append(phTile('Photos coming soon'));
+    it.pics.forEach((pic, i) => {
       const cls = statusClass(pic.status);
       const img = h('img', { src: pic.src, alt: it.name + (pic.status ? ', ' + pic.status : ''), decoding: 'async', loading: 'lazy' });
       const btn = h('button', {
@@ -407,7 +414,7 @@
       }, img, pic.status ? h('span', { class: 'badge ' + cls, text: pic.status }) : null);
       img.addEventListener('error', () => {
         failed.add(pic.src);
-        btn.replaceWith(h('div', { class: 'ph', text: 'Photo coming soon' }));
+        btn.replaceWith(phTile('Photo ' + (i + 1) + ' coming soon', pic.status));
       }, { once: true });
       btn.addEventListener('click', () => {
         const ok = it.pics.filter((p) => !failed.has(p.src));
