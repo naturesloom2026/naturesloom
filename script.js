@@ -12,6 +12,7 @@
     whatsapp: '918088498045',   // country code + number, or a full wa.me link
     instagram: '@naturesloom2026',              // username or link; leave empty to hide the icon
     imageDir: './images/',
+    announcements: "New Arrival, Discount Offer"
   };
   /* ====================================================== */
 
