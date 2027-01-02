@@ -12,7 +12,11 @@
     whatsapp: '918088498045',   // country code + number, or a full wa.me link
     instagram: '@naturesloom2026',              // username or link; leave empty to hide the icon
     imageDir: './images/',
-    announcements: "New Arrival, Discount Offer"
+    announcements: [
+      'New arrivals every week. Order on WhatsApp!',
+      'Flat 20% off on selected sarees this week',
+      'Ships across India. Message us for details',
+    ],
   };
   /* ====================================================== */
 
