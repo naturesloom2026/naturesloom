@@ -25,7 +25,7 @@
   /* ---------- State ---------- */
   let items = [];
   let loaded = false;
-  let query = '', catFilter = '', statusFilter = '';
+  let query = '', catFilter = '', statusFilter = '', priceMax = 0;
   let lastScroll = 0;
   let lbList = [], lbIdx = 0, lbReturn = null;
 
@@ -134,11 +134,25 @@
       a.innerHTML = ICONS[k];
       box.append(a);
     });
+    const bar = $('#bar');
+    const msgs = (CONFIG.announcements || []).filter(Boolean);
+    if (bar && msgs.length) {
+      let n = 0;
+      bar.textContent = msgs[0];
+      bar.hidden = false;
+      if (msgs.length > 1) setInterval(() => { n = (n + 1) % msgs.length; bar.textContent = msgs[n]; }, 4500);
+    }
+    const wa = waWithText('Hi ' + CONFIG.storeName + '!');
+    if (wa) {
+      const fab = h('a', { class: 'fab', href: wa, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Chat on WhatsApp' });
+      fab.innerHTML = ICONS.whatsapp;
+      document.body.append(fab);
+    }
     $('#foot').textContent = '© ' + new Date().getFullYear() + ' ' + CONFIG.storeName;
   }
 
   /* ---------- Data ---------- */
-  const KNOWN = new Set(['name', 'title', 'price', 'category', 'sizes', 'description', 'status', 'stockstatus', 'code', 'imagefile', 'moreimages', 'imagestatus', 'picturestatus']);
+  const KNOWN = new Set(['name', 'title', 'price', 'category', 'sizes', 'description', 'status', 'stockstatus', 'code', 'imagefile', 'moreimages', 'imagestatus', 'picturestatus', 'mrp', 'originalprice', 'regularprice']);
   // Never show columns that look like private business data, even if they end up in the published sheet
   const PRIVATE = /supplier|vendor|phone|mobile|contact|purchase|cost|buying|margin|profit/i;
 
@@ -155,6 +169,11 @@
     if (!name) return null;
 
     const status = row.status || row.stockstatus || '';
+    const num = (s) => { const n = parseFloat(String(s ?? '').replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? n : NaN; };
+    const priceNum = num(row.price);
+    const mrpRaw = row.mrp || row.originalprice || row.regularprice || '';
+    const mrpNum = num(mrpRaw);
+    const off = mrpNum > priceNum ? Math.round(((mrpNum - priceNum) / mrpNum) * 100) : 0; // NaN compares false
 
     // Pictures: cover (ImageFile) first, then MoreImages. ImageStatus lists one status per picture
     // in that same order; blanks are allowed (e.g. "Available, , Sold" leaves the 2nd picture without a badge).
@@ -177,6 +196,9 @@
     return {
       name,
       price: priceText(row.price),
+      priceNum,
+      mrp: off ? priceText(mrpRaw) : '',
+      off,
       category: row.category || '',
       sizes: splitList(row.sizes),
       description: row.description || '',
@@ -282,7 +304,15 @@
     if (!sf) statusFilter = '';
     q.value = query;
 
-    v.replaceChildren(h('div', { class: 'search' }, q, cf, sf), count, grid);
+    const bandList = (CONFIG.priceBands || []).filter((b) => items.some((i) => i.priceNum <= b));
+    if (priceMax && !bandList.includes(priceMax)) priceMax = 0;
+    const bandBox = bandList.length ? h('div', { class: 'bands', role: 'group', 'aria-label': 'Filter by price' }) : null;
+    if (bandBox) bandList.forEach((b) => bandBox.append(h('button', {
+      type: 'button', class: 'band', 'aria-pressed': String(b === priceMax), text: 'Under ' + priceText(b),
+      onclick: () => { priceMax = priceMax === b ? 0 : b; bandBox.querySelectorAll('.band').forEach((x, i) => x.setAttribute('aria-pressed', String(bandList[i] === priceMax))); draw(); },
+    })));
+
+    v.replaceChildren(h('div', { class: 'search' }, q, cf, sf), bandBox, count, grid);
 
     const draw = () => {
       query = q.value;
@@ -294,6 +324,7 @@
       items.forEach((it) => {
         if (catFilter && it.category !== catFilter) return;
         if (statusFilter && it.status !== statusFilter) return;
+        if (priceMax && !(it.priceNum <= priceMax)) return;
         const hay = [it.code, it.name, it.description, it.price, it.status, it.category, it.sizes.join(' '), it.specs.map((s) => s.value).join(' ')].join(' ').toLowerCase();
         if (!terms.every((t) => hay.includes(t))) return;
         shown++;
@@ -301,14 +332,15 @@
         const card = h('a', { href: '#item/' + it.slug, class: 'card' + (it.sold ? ' sold-out' : ''), 'aria-label': it.name + (it.price ? ', ' + it.price : '') + (it.status ? ', ' + it.status : '') },
           pic(it.images[0], it.name, true),
           it.status ? h('span', { class: 'badge ' + statusClass(it.status), text: it.status }) : null,
+          it.off ? h('span', { class: 'off', text: '-' + it.off + '%' }) : null,
           h('div', { class: 'meta' },
             h('div', { class: 't', text: it.name }),
             it.code ? h('div', { class: 'code', text: 'Code: ' + it.code }) : null,
-            it.price ? h('div', { class: 'p', text: it.price }) : null,
+            it.price ? h('div', { class: 'p' }, it.price, it.mrp ? h('s', { text: it.mrp }) : null) : null,
             n > 1 ? h('div', { class: 'count', text: n + ' pictures' }) : null));
         grid.append(card);
       });
-      const filtered = terms.length || catFilter || statusFilter;
+      const filtered = terms.length || catFilter || statusFilter || priceMax;
       count.textContent = filtered ? (shown ? shown + ' of ' + items.length + ' items' : 'No items match. Try another word or clear the filters.') : '';
     };
 
@@ -355,7 +387,9 @@
       st.append(h('span', { class: 'badge inline ' + statusClass(it.status), text: it.status }));
     }
     v.querySelector('.code').textContent = it.code ? 'Code: ' + it.code : '';
-    v.querySelector('.price').textContent = it.price;
+    const pr = v.querySelector('.price');
+    pr.append(it.price);
+    if (it.mrp) pr.append(h('s', { text: it.mrp }), h('span', { class: 'off', text: '-' + it.off + '%' }));
     v.querySelector('.desc').textContent = it.description;
     v.querySelector('.desc').hidden = !it.description;
 

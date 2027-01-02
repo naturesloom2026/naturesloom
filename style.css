@@ -1,17 +1,22 @@
 /* Natures Loom storefront — styled after store.html */
 
 :root {
-  --bg: #faf4e6;
-  --hdr: #f3e5c8;
-  --card: #fffbf2;
-  --ink: #2b2418;
-  --mute: #7b6a4a;
-  --line: #e5d6b4;
-  --accent: #2a5a26;
-  --gold: #b88a26;
-  --rose: #b01e4a;
+  /* Palette sampled from houseofraadhvi.com and suvikastudio.com screenshots */
+  --bg: #fbfaf8;
+  --hdr: #fbfaf8;
+  --card: #ffffff;
+  --ink: #222222;
+  --mute: #6d665c;
+  --line: #e3ddd5;
+  --accent: #193f3c;   /* deep teal-green: bar, buttons, headings */
+  --gold: #c4983f;     /* gold accent */
+  --rose: #b3171d;     /* price red */
+  --sale: #006a4e;     /* discount badge green */
+  --sky: #83ccd8;      /* soft teal from Suvika */
+  --dark: #292929;     /* footer */
   --gap: 14px;
-  --serif: "Cormorant Garamond", "Palatino Linotype", Georgia, serif;
+  --serif: "Cormorant Garamond", Georgia, serif;
+  --sans: "Jost", "Segoe UI", system-ui, sans-serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -20,7 +25,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 16px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  font: 16px/1.5 var(--sans);
 }
 
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
@@ -75,7 +80,7 @@ header {
   line-height: 1.3;
   letter-spacing: .2em;
   text-transform: uppercase;
-  color: #8a6414;
+  color: var(--gold);
 }
 .brand p i {
   flex: none;
@@ -110,9 +115,9 @@ main {
   padding: clamp(14px, 3vw, 32px) clamp(14px, 4vw, 40px) 32px;
 }
 
-footer { text-align: center; padding: 0 0 32px; font-size: .8rem; color: var(--mute); }
+footer { text-align: center; padding: 22px 16px; margin-top: 24px; font-size: .85rem; color: #d8d2c8; background: var(--dark); }
 footer:empty { display: none; }
-footer a { color: var(--mute); }
+footer a { color: var(--sky); }
 
 #msg { color: var(--mute); padding: 24px 0; }
 #msg.err { color: #b3261e; }
@@ -192,7 +197,7 @@ footer a { color: var(--mute); }
 }
 
 .meta { padding: 9px 11px 11px; }
-.t { font-weight: 600; font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t { font-weight: 500; font-size: .85rem; letter-spacing: .03em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .code { color: var(--mute); font-size: .8rem; letter-spacing: .02em; }
 .p { color: var(--rose); font-size: .9rem; font-weight: 600; }
 
@@ -338,3 +343,60 @@ footer a { color: var(--mute); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Offer bar (Raadhvi / Suvika style) ---------- */
+#bar {
+  padding: 9px 16px;
+  background: var(--accent);
+  color: #fff;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+#bar[hidden] { display: none; }
+
+/* ---------- Price quick filters ---------- */
+.bands { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.band {
+  padding: 8px 16px;
+  background: #fff;
+  color: var(--accent);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  font: 500 .85rem var(--sans);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.band:hover { background: var(--sky); border-color: var(--sky); color: #102b29; }
+.band[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* ---------- Sale price ---------- */
+.p s, .price s { margin-left: 6px; color: var(--mute); font-weight: 400; font-size: .85em; }
+.off {
+  position: absolute;
+  top: 8px; right: 8px;
+  padding: 2px 8px;
+  background: var(--sale);
+  color: #fff;
+  border-radius: 4px;
+  font-size: .72rem;
+  font-weight: 600;
+}
+.price .off { position: static; display: inline-block; margin-left: 8px; vertical-align: middle; }
+
+/* ---------- Floating WhatsApp ---------- */
+.fab {
+  position: fixed;
+  right: 16px; bottom: 16px;
+  z-index: 6;
+  width: 54px; height: 54px;
+  display: grid; place-items: center;
+  background: #25d366;
+  color: #fff;
+  border-radius: 50%;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .25);
+}
+.fab svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
