@@ -12,12 +12,14 @@
     whatsapp: '918088498045',   // country code + number, or a full wa.me link
     instagram: '@naturesloom2026',              // username or link; leave empty to hide the icon
     imageDir: './images/',
+    // Offer bar at the top. Add several lines to rotate them; leave the list empty to hide the bar.
     announcements: [
       'New arrivals every week. Order on WhatsApp!',
       'Flat 20% off on selected sarees this week',
       'Ships across India. Message us for details',
     ],
-  };
+    priceBands: [1500, 3000, 5000, 10000],   // "Under ₹…" quick filters; leave empty to hide
+   };
   /* ====================================================== */
 
   const $ = (s) => document.querySelector(s);
@@ -317,7 +319,7 @@
       onclick: () => { priceMax = priceMax === b ? 0 : b; bandBox.querySelectorAll('.band').forEach((x, i) => x.setAttribute('aria-pressed', String(bandList[i] === priceMax))); draw(); },
     })));
 
-    v.replaceChildren(h('div', { class: 'search' }, q, cf, sf), bandBox, count, grid);
+    v.replaceChildren(...[h('div', { class: 'search' }, q, cf, sf), bandBox, count, grid].filter(Boolean));
 
     const draw = () => {
       query = q.value;
